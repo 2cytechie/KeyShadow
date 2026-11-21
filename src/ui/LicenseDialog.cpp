@@ -5,7 +5,6 @@
 
 #include <QApplication>
 #include <QClipboard>
-#include <QDesktopServices>
 #include <QFile>
 #include <QFileDialog>
 #include <QHBoxLayout>
@@ -15,7 +14,6 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QStyle>
-#include <QUrl>
 #include <QVBoxLayout>
 
 namespace ks::ui {
@@ -67,9 +65,10 @@ LicenseDialog::LicenseDialog(QWidget *parent) : QDialog(parent) {
     layout->addWidget(m_pasteEdit, 1);
 
     auto *bottomRow = new QHBoxLayout();
-    // 左下角：购买入口，打开系统默认浏览器。
+    // 左下角：购买入口，点击弹出购买说明并复制卖家 QQ 号。
     auto *purchaseButton = new QPushButton(QStringLiteral("购买永久会员"), this);
     purchaseButton->setProperty("variant", "primary");
+    purchaseButton->setToolTip(QStringLiteral("永久会员 9.9 元，点击查看购买方式"));
     bottomRow->addWidget(purchaseButton);
     bottomRow->addStretch(1);
     m_importPasteButton = new QPushButton(QStringLiteral("导入粘贴内容"), this);
@@ -82,9 +81,15 @@ LicenseDialog::LicenseDialog(QWidget *parent) : QDialog(parent) {
         QApplication::clipboard()->setText(m_fingerprintEdit->text());
         setStatusText(QStringLiteral("已复制本机指纹，可发送给卖家"), QStringLiteral("success"));
     });
-    connect(purchaseButton, &QPushButton::clicked, this, [] {
-        QDesktopServices::openUrl(
-            QUrl(QStringLiteral("https://www.goofish.com/item?id=1098545515862")));
+    connect(purchaseButton, &QPushButton::clicked, this, [this] {
+        QApplication::clipboard()->setText(QStringLiteral("3302636082"));
+        QMessageBox::information(
+            this, QStringLiteral("购买永久会员"),
+            QStringLiteral("永久会员：9.9 元\n\n"
+                           "卖家 QQ：3302636082\n\n"
+                           "QQ 号已复制到剪贴板，请打开 QQ 添加好友购买。"
+                           "付款后把「本机指纹」发给卖家，收到 license.json 后"
+                           "回到本窗口导入即可激活。"));
     });
     connect(m_importFileButton, &QPushButton::clicked, this, &LicenseDialog::importFromFile);
     connect(m_importPasteButton, &QPushButton::clicked, this, &LicenseDialog::importFromPastedText);
