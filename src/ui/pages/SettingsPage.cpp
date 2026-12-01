@@ -13,7 +13,6 @@
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
-#include <QDebug>
 #include <QFormLayout>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -508,9 +507,6 @@ bool SettingsPage::eventFilter(QObject *watched, QEvent *event) {
             return true;
         }
         const int vk = vkFromKeyEvent(*keyEvent);
-        if (inputDebugLogEnabled()) {
-            qWarning() << "[input][capture-settings] key vk=" << vk;
-        }
         if (vk == 0 || vk == 0xFF) {
             // 死键防护：未映射键码存入后运行时永远无法命中。
             m_summonStatus->setText(QStringLiteral("该按键未被系统识别，无法改绑"));
@@ -534,9 +530,6 @@ bool SettingsPage::eventFilter(QObject *watched, QEvent *event) {
             vk = 0x06; // VK_XBUTTON2（下方侧键）
         }
         if (vk) {
-            if (inputDebugLogEnabled()) {
-                qWarning() << "[input][capture-settings] mouse vk=" << vk;
-            }
             handleListenCandidate(vk);
         }
         return true;

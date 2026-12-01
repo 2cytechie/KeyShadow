@@ -20,10 +20,6 @@ int mouseButtonVk(int button);
 /// 保证驱动转发的非标准按键（浏览器键、键盘化侧键）两侧推导出同一 vk。
 int vkFromScanCode(int makeCode, bool extended);
 
-/// 输入诊断日志开关：环境变量 KEYSHADOW_INPUT_LOG=1 或设置 input/debugLog。
-/// 开启后 Raw Input / Session / 键位引擎 / 按键录制各环节向 keyshadow.log 输出走向。
-bool inputDebugLogEnabled();
-
 /// 自定义虚拟键：鼠标滚轮上/下（Windows VK 表中无对应项，仅用于键位绑定）。
 constexpr int kVkWheelUp = 0x0A;
 constexpr int kVkWheelDown = 0x0B;

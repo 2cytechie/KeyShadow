@@ -98,7 +98,7 @@ LONG WINAPI crashHandler(EXCEPTION_POINTERS *info) {
 }
 
 void messageHandler(QtMsgType type, const QMessageLogContext &context, const QString &message) {
-    // 输入诊断日志来自注入线程与 GUI 线程并发调用，追加写需互斥防交错。
+    // 日志可能来自多个线程（注入线程、scrcpy 客户端线程），追加写需互斥防交错。
     static QMutex logMutex;
     QMutexLocker locker(&logMutex);
     Q_UNUSED(context);

@@ -4,9 +4,7 @@
 
 #include <qt_windows.h>
 
-#include <QDebug>
 #include <QPoint>
-#include <QSettings>
 #include <algorithm>
 #include <cmath>
 
@@ -112,12 +110,6 @@ int vkFromScanCode(int makeCode, bool extended) {
         vk = static_cast<int>(MapVirtualKey(scan, MAPVK_VSC_TO_VK_EX));
     }
     return vk;
-}
-
-bool inputDebugLogEnabled() {
-    static const bool envEnabled = qEnvironmentVariableIntValue("KEYSHADOW_INPUT_LOG") == 1;
-    // 环境变量在进程内固定；设置项实时读取，设置页开关即时生效（QSettings 读取为内存缓冲）。
-    return envEnabled || QSettings().value(QStringLiteral("input/debugLog"), false).toBool();
 }
 
 // ---------------------------------------------------------------------------
@@ -475,7 +467,6 @@ int KeymapEngine::allocatePointer(int vk) {
 }
 
 bool KeymapEngine::handleKey(int vk, bool down, const std::function<void(const QByteArray &)> &send) {
-    const bool debugLog = inputDebugLogEnabled();
     // 直通语义：按下 = 手指按下，抬起 = 手指抬起；按住多久手指就按多久。
     if (!down) {
         m_suspendedVks.remove(vk);
@@ -491,17 +482,11 @@ bool KeymapEngine::handleKey(int vk, bool down, const std::function<void(const Q
             m_actions.removeAt(i);
             return true;
         }
-        if (debugLog) {
-            qWarning() << "[input][keymap] release miss vk=" << vk;
-        }
         return false;
     }
 
     // releaseAll（如呼出鼠标）已抬起但物理键仍按住：忽略其自动重复，等待松开后再生效。
     if (m_suspendedVks.contains(vk)) {
-        if (debugLog) {
-            qWarning() << "[input][keymap] suspended vk=" << vk;
-        }
         return true;
     }
 
@@ -520,9 +505,6 @@ bool KeymapEngine::handleKey(int vk, bool down, const std::function<void(const Q
         }
     }
     if (!binding) {
-        if (debugLog) {
-            qWarning() << "[input][keymap] no binding vk=" << vk;
-        }
         return false;
     }
 
@@ -534,9 +516,6 @@ bool KeymapEngine::handleKey(int vk, bool down, const std::function<void(const Q
     const int jitterY = m_humanizer ? m_humanizer->jitter() : 0;
     action.fromPixel = toPixel(binding->center) + QPointF(jitterX, jitterY);
 
-    if (debugLog) {
-        qWarning() << "[input][keymap] binding hit vk=" << vk << "pointer=" << action.pointerId;
-    }
     send(proto::touch(proto::TouchAction::Down, static_cast<quint64>(action.pointerId),
                       static_cast<int>(std::lround(action.fromPixel.x())),
                       static_cast<int>(std::lround(action.fromPixel.y())), m_screenWidth,

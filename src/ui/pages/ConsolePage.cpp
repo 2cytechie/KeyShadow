@@ -2004,9 +2004,6 @@ bool ConsolePage::eventFilter(QObject *watched, QEvent *event) {
             auto *keyEvent = static_cast<QKeyEvent *>(event);
             if (!keyEvent->isAutoRepeat() && selectedBinding() >= 0) {
                 const int vk = vkFromKeyEvent(*keyEvent);
-                if (inputDebugLogEnabled()) {
-                    qWarning() << "[input][capture-console] key vk=" << vk;
-                }
                 if (vk == 0 || vk == 0xFF) {
                     // 死键防护：未映射键码存入方案后运行时永远无法命中。
                     showHud(QStringLiteral("该按键未被系统识别，无法绑定"));
@@ -2054,9 +2051,6 @@ bool ConsolePage::eventFilter(QObject *watched, QEvent *event) {
                 vk = 0x06; // VK_XBUTTON2（下方侧键）
             }
             if (vk && selectedBinding() >= 0) {
-                if (inputDebugLogEnabled()) {
-                    qWarning() << "[input][capture-console] mouse vk=" << vk;
-                }
                 warnOccupiedKey(vk);
                 m_keymapProfile.bindings[m_keymapSelected].vk = vk;
                 stopKeyCapture();
