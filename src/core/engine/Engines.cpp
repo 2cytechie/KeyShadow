@@ -4,7 +4,9 @@
 
 #include <qt_windows.h>
 
+#include <QDebug>
 #include <QPoint>
+#include <QSettings>
 #include <algorithm>
 #include <cmath>
 
@@ -92,6 +94,30 @@ int mouseButtonVk(int button) {
     case 4: return VK_XBUTTON2;
     default: return 0;
     }
+}
+
+int vkFromScanCode(int makeCode, bool extended) {
+    if (makeCode <= 0 || makeCode > 0xFF) {
+        return 0;
+    }
+    // MAPVK_VSC_TO_VK_EX 约定：E0 扩展键的扫描码放在高位字节（0xE000|makeCode），
+    // 用于区分左右键（E0-0x1D→右Ctrl）与浏览器/多媒体键（E0-0x69→VK_BROWSER_FORWARD）。
+    // 实测（Win11 26300）部分扩展键（如右 Shift E0-0x36）带前缀查不到，但查询表里只有
+    // 扩展解释、不带前缀即可命中；普通键带前缀必返回 0，回退安全。E1 键（Pause）无前缀
+    // 约定，按非扩展推导。都查不到返回 0，由调用方决定丢弃。
+    const UINT scan = static_cast<UINT>(makeCode);
+    int vk = static_cast<int>(MapVirtualKey(extended ? (0xE000u | scan) : scan,
+                                            MAPVK_VSC_TO_VK_EX));
+    if (vk == 0 && extended) {
+        vk = static_cast<int>(MapVirtualKey(scan, MAPVK_VSC_TO_VK_EX));
+    }
+    return vk;
+}
+
+bool inputDebugLogEnabled() {
+    static const bool envEnabled = qEnvironmentVariableIntValue("KEYSHADOW_INPUT_LOG") == 1;
+    // 环境变量在进程内固定；设置项实时读取，设置页开关即时生效（QSettings 读取为内存缓冲）。
+    return envEnabled || QSettings().value(QStringLiteral("input/debugLog"), false).toBool();
 }
 
 // ---------------------------------------------------------------------------
@@ -449,6 +475,7 @@ int KeymapEngine::allocatePointer(int vk) {
 }
 
 bool KeymapEngine::handleKey(int vk, bool down, const std::function<void(const QByteArray &)> &send) {
+    const bool debugLog = inputDebugLogEnabled();
     // 直通语义：按下 = 手指按下，抬起 = 手指抬起；按住多久手指就按多久。
     if (!down) {
         m_suspendedVks.remove(vk);
@@ -464,11 +491,17 @@ bool KeymapEngine::handleKey(int vk, bool down, const std::function<void(const Q
             m_actions.removeAt(i);
             return true;
         }
+        if (debugLog) {
+            qWarning() << "[input][keymap] release miss vk=" << vk;
+        }
         return false;
     }
 
     // releaseAll（如呼出鼠标）已抬起但物理键仍按住：忽略其自动重复，等待松开后再生效。
     if (m_suspendedVks.contains(vk)) {
+        if (debugLog) {
+            qWarning() << "[input][keymap] suspended vk=" << vk;
+        }
         return true;
     }
 
@@ -487,6 +520,9 @@ bool KeymapEngine::handleKey(int vk, bool down, const std::function<void(const Q
         }
     }
     if (!binding) {
+        if (debugLog) {
+            qWarning() << "[input][keymap] no binding vk=" << vk;
+        }
         return false;
     }
 
@@ -498,6 +534,9 @@ bool KeymapEngine::handleKey(int vk, bool down, const std::function<void(const Q
     const int jitterY = m_humanizer ? m_humanizer->jitter() : 0;
     action.fromPixel = toPixel(binding->center) + QPointF(jitterX, jitterY);
 
+    if (debugLog) {
+        qWarning() << "[input][keymap] binding hit vk=" << vk << "pointer=" << action.pointerId;
+    }
     send(proto::touch(proto::TouchAction::Down, static_cast<quint64>(action.pointerId),
                       static_cast<int>(std::lround(action.fromPixel.x())),
                       static_cast<int>(std::lround(action.fromPixel.y())), m_screenWidth,

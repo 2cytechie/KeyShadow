@@ -103,8 +103,22 @@ int vkFromKeyEvent(const QKeyEvent &event) {
         return '0' + (event.key() - Qt::Key_0);
     }
     const int native = event.nativeVirtualKey();
-    if (native > 0) {
+    if (native > 0 && native != 0xFF) {
         return native;
+    }
+    // Qt 无法识别的键（驱动转发的侧键/多媒体键常存成未映射键码 0xFF）：与 Raw Input
+    // 运行侧共用扫描码推导，保证录制与运行两侧对同一物理按键产生同一 vk。
+    // Windows 上 Qt 把 E0 扩展标志折入 nativeScanCode 的 0x100 位（lParam bit 24），
+    // 归一化后按扩展键推导；扩展优先保证与运行侧 E0 分支对同一物理键推出同一 vk。
+    int scan = event.nativeScanCode();
+    if (scan <= 0) {
+        return event.key() & 0xFF;
+    }
+    const bool extended = (scan & 0x100) != 0;
+    scan &= 0xFF;
+    const int derived = ks::vkFromScanCode(scan, extended);
+    if (derived > 0 && derived != 0xFF) {
+        return derived;
     }
     return event.key() & 0xFF;
 }

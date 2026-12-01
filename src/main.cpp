@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFile>
 #include <QIcon>
+#include <QMutex>
 #include <QStandardPaths>
 #include <QSurfaceFormat>
 
@@ -97,6 +98,9 @@ LONG WINAPI crashHandler(EXCEPTION_POINTERS *info) {
 }
 
 void messageHandler(QtMsgType type, const QMessageLogContext &context, const QString &message) {
+    // 输入诊断日志来自注入线程与 GUI 线程并发调用，追加写需互斥防交错。
+    static QMutex logMutex;
+    QMutexLocker locker(&logMutex);
     Q_UNUSED(context);
     const char *level = "INFO";
     if (type == QtWarningMsg) {

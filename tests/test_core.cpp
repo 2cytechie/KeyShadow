@@ -315,6 +315,25 @@ void testMouseButtonVk() {
 }
 
 // ---------------------------------------------------------------------------
+void testVkFromScanCode() {
+    check(ks::vkFromScanCode(0x1E, false) == 'A', "scan 0x1E maps to A");
+    check(ks::vkFromScanCode(0x02, false) == '1', "scan 0x02 maps to 1");
+    // E0 扩展键：MAPVK_VSC_TO_VK_EX 的扩展前缀在高字节（0xE000），部分键带前缀
+    // 查不到但表内只有扩展解释，需回退不带前缀（如右 Shift E0-0x36）。
+    check(ks::vkFromScanCode(0x48, true) == VK_UP, "E0 scan 0x48 maps to Up");
+    check(ks::vkFromScanCode(0x36, true) == VK_RSHIFT, "E0 scan 0x36 maps right Shift");
+    check(ks::vkFromScanCode(0x1D, true) == VK_RCONTROL, "E0 scan 0x1D maps right Ctrl");
+    check(ks::vkFromScanCode(0x69, true) == VK_BROWSER_FORWARD, "E0 scan 0x69 maps browser forward");
+    check(ks::vkFromScanCode(0x6A, true) == VK_BROWSER_BACK, "E0 scan 0x6A maps browser back");
+    // 普通键（无 E0 前缀）按非扩展推导不受影响。
+    check(ks::vkFromScanCode(0x30, false) == 'B', "scan 0x30 maps to B");
+    // 边界：0/负值/超范围返回 0。
+    check(ks::vkFromScanCode(0, false) == 0, "zero scancode returns 0");
+    check(ks::vkFromScanCode(-1, false) == 0, "negative scancode returns 0");
+    check(ks::vkFromScanCode(0x100, false) == 0, "out-of-range scancode returns 0");
+}
+
+// ---------------------------------------------------------------------------
 // 许可证验签：测试专用 RSA-2048 密钥（不用于生产签发）
 // ---------------------------------------------------------------------------
 constexpr const char *kTestModulusB64 = "z5a21U3wEZb4xJTZFfdchKPNIwxQIRX1dyUxBb4_uQFV3rh43mBVZGxXrxN5cBrPUF8DAB6_cPXOsdZn3rDr97QSQ_D7Jqipx7C7AQky212-b6HL76r5FcjZe3xYuinhpJRnUC6Z4PWt01Pos5QBypIS5NpgIb-Qauobw6C56J9sFoHNVYFcYubKfrNy5LJD5dO1K5ZpKRWIbCFrSmeHLQdYZYDT2zWEI9xihe3lwJb_p4TIFaFI-gb983lSLWH4EZRtAlZirMDNWqD8dgFf3YF1uK3uahaIQjT0hBOBr91wjeLihwlxoYkYdkE5ESbc3yxSYq5ntG8i71mo53VIlQ";
@@ -979,6 +998,7 @@ int main(int argc, char *argv[]) {
     testLookEllipseBoundary();
     testLookRecenterTiming();
     testMouseButtonVk();
+    testVkFromScanCode();
     testKeymap();
     testWheelBinding();
     testKeySuspension();

@@ -67,6 +67,8 @@ public:
 signals:
     void requestExitGameMode();
     void toggleGameMode();
+    /// 用户主动结束连接后发出：MainWindow 据此返回设备页以便重新连接。
+    void connectionEnded();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -93,6 +95,7 @@ private:
     void refreshQualityToUi();
     void refreshQualityAvailability();
     void refreshScreenOffButton();
+    void refreshDisconnectButton();
     void updateStatsUi();
     void applyVideoOptions();
     void resetQuality();
@@ -139,6 +142,8 @@ private:
     void showSummonHint();
     void updateSummonText();
     void updateCursor();
+    /// 录制的键被呼出键/疾跑键占用时给出 HUD 警告（该键运行时会被主线程拦截，映射不触发）。
+    void warnOccupiedKey(int vk);
 
     Session *m_session = nullptr;
 
@@ -206,6 +211,7 @@ private:
     QLabel *m_statusBitrate = nullptr;
     QLabel *m_statusLatency = nullptr;
     QLabel *m_statusCodec = nullptr;
+    QToolButton *m_disconnectButton = nullptr;
 
     QTimer *m_hudTimer = nullptr;
     QTimer *m_summonHintTimer = nullptr;

@@ -1,6 +1,7 @@
 #include "ui/pages/SettingsPage.h"
 
 #include "app/Session.h"
+#include "core/engine/Engines.h"
 #include "license/LicenseManager.h"
 #include "ui/KeyNames.h"
 #include "ui/LicenseDialog.h"
@@ -12,6 +13,7 @@
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDebug>
 #include <QFormLayout>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -479,6 +481,15 @@ void SettingsPage::handleListenCandidate(int vk) {
         emit summonKeyChanged(vk);
     }
     stopListen();
+    // 该键已用于当前方案的键位映射：改绑后会被主线程拦截，对应映射不再触发。仅提示不阻断。
+    const Profile &profile = m_session->profile();
+    for (const KeyBinding &binding : profile.bindings) {
+        if (binding.vk == vk) {
+            m_summonStatus->setText(
+                QStringLiteral("注意：该键已用于键位映射，改绑后对应映射将不再触发"));
+            return;
+        }
+    }
     m_summonStatus->clear();
 }
 
@@ -496,7 +507,16 @@ bool SettingsPage::eventFilter(QObject *watched, QEvent *event) {
         if (keyEvent->isAutoRepeat()) {
             return true;
         }
-        handleListenCandidate(vkFromKeyEvent(*keyEvent));
+        const int vk = vkFromKeyEvent(*keyEvent);
+        if (inputDebugLogEnabled()) {
+            qWarning() << "[input][capture-settings] key vk=" << vk;
+        }
+        if (vk == 0 || vk == 0xFF) {
+            // 死键防护：未映射键码存入后运行时永远无法命中。
+            m_summonStatus->setText(QStringLiteral("该按键未被系统识别，无法改绑"));
+            return true;
+        }
+        handleListenCandidate(vk);
         return true;
     }
     if (event->type() == QEvent::MouseButtonPress) {
@@ -514,6 +534,9 @@ bool SettingsPage::eventFilter(QObject *watched, QEvent *event) {
             vk = 0x06; // VK_XBUTTON2（下方侧键）
         }
         if (vk) {
+            if (inputDebugLogEnabled()) {
+                qWarning() << "[input][capture-settings] mouse vk=" << vk;
+            }
             handleListenCandidate(vk);
         }
         return true;

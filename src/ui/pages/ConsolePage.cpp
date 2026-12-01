@@ -181,6 +181,7 @@ ConsolePage::ConsolePage(Session *session, QWidget *parent) : QWidget(parent), m
                     }
                     updateStatsOverlay();
                     updateStatsUi();
+                    refreshDisconnectButton();
                 });
         connect(m_session, &Session::profileChanged, this,
                 [this](const Profile &) { refreshProfileToUi(); });
@@ -195,6 +196,7 @@ ConsolePage::ConsolePage(Session *session, QWidget *parent) : QWidget(parent), m
     refreshKeymapProperties();
     updateSummonText();
     refreshScreenOffButton();
+    refreshDisconnectButton();
     setKeymapEditUi(false);
 }
 
@@ -842,6 +844,31 @@ void ConsolePage::buildStatusBar(QVBoxLayout *rootLayout) {
     layout->addStretch(1);
     layout->addWidget(m_statusCodec);
 
+    layout->addSpacing(12);
+    m_disconnectButton = new QToolButton(m_statusBar);
+    m_disconnectButton->setObjectName(QStringLiteral("DisconnectButton"));
+    m_disconnectButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_disconnectButton->setIcon(IconFactory::icon(QStringLiteral("power"), Theme::stateDanger(), 14));
+    m_disconnectButton->setIconSize(QSize(14, 14));
+    m_disconnectButton->setText(QStringLiteral("结束连接"));
+    m_disconnectButton->setCursor(Qt::PointingHandCursor);
+    m_disconnectButton->setToolTip(QStringLiteral("断开与当前设备的投屏连接"));
+    layout->addWidget(m_disconnectButton);
+    connect(m_disconnectButton, &QToolButton::clicked, this, [this] {
+        if (!m_session || m_session->state() != Session::State::Streaming) {
+            return;
+        }
+        const auto answer = QMessageBox::question(
+            this, QStringLiteral("结束连接"),
+            QStringLiteral("确定要断开与当前设备的投屏连接吗？"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if (answer != QMessageBox::Yes) {
+            return;
+        }
+        m_session->disconnectDevice();
+        emit connectionEnded();
+    });
+
     rootLayout->addWidget(m_statusBar);
 }
 
@@ -935,6 +962,17 @@ void ConsolePage::refreshScreenOffButton() {
     }
     QSignalBlocker blocker(m_screenOffButton);
     m_screenOffButton->setChecked(m_session->screenOff());
+}
+
+void ConsolePage::refreshDisconnectButton() {
+    if (!m_disconnectButton || !m_session) {
+        return;
+    }
+    const bool streaming = m_session->state() == Session::State::Streaming;
+    m_disconnectButton->setEnabled(streaming);
+    m_disconnectButton->setIcon(IconFactory::icon(
+        QStringLiteral("power"),
+        streaming ? Theme::stateDanger() : Theme::color(QStringLiteral("text-disabled")), 14));
 }
 
 void ConsolePage::onLicenseChanged() {
@@ -1914,6 +1952,17 @@ void ConsolePage::showHud(const QString &text, bool persistent) {
 
 void ConsolePage::hideHudSoon() { m_hudTimer->start(3000); }
 
+void ConsolePage::warnOccupiedKey(int vk) {
+    if (!m_session) {
+        return;
+    }
+    if (vkMatchesSummon(vk, m_session->summonKey())) {
+        showHud(QStringLiteral("该键已被呼出鼠标占用，运行时不会触发映射"));
+    } else if (vkMatchesSummon(vk, m_session->sprintKey())) {
+        showHud(QStringLiteral("该键已被疾跑键占用，运行时不会触发映射"));
+    }
+}
+
 void ConsolePage::showSummonHint() {
     if (!m_summonHint || m_summonHintShown) {
         return;
@@ -1954,7 +2003,17 @@ bool ConsolePage::eventFilter(QObject *watched, QEvent *event) {
         if (event->type() == QEvent::KeyPress) {
             auto *keyEvent = static_cast<QKeyEvent *>(event);
             if (!keyEvent->isAutoRepeat() && selectedBinding() >= 0) {
-                m_keymapProfile.bindings[m_keymapSelected].vk = vkFromKeyEvent(*keyEvent);
+                const int vk = vkFromKeyEvent(*keyEvent);
+                if (inputDebugLogEnabled()) {
+                    qWarning() << "[input][capture-console] key vk=" << vk;
+                }
+                if (vk == 0 || vk == 0xFF) {
+                    // 死键防护：未映射键码存入方案后运行时永远无法命中。
+                    showHud(QStringLiteral("该按键未被系统识别，无法绑定"));
+                    return true;
+                }
+                warnOccupiedKey(vk);
+                m_keymapProfile.bindings[m_keymapSelected].vk = vk;
                 stopKeyCapture();
                 m_overlay->setProfile(m_keymapProfile);
                 refreshKeymapProperties();
@@ -1995,6 +2054,10 @@ bool ConsolePage::eventFilter(QObject *watched, QEvent *event) {
                 vk = 0x06; // VK_XBUTTON2（下方侧键）
             }
             if (vk && selectedBinding() >= 0) {
+                if (inputDebugLogEnabled()) {
+                    qWarning() << "[input][capture-console] mouse vk=" << vk;
+                }
+                warnOccupiedKey(vk);
                 m_keymapProfile.bindings[m_keymapSelected].vk = vk;
                 stopKeyCapture();
                 m_overlay->setProfile(m_keymapProfile);

@@ -1,5 +1,7 @@
 #include "core/input/RawInput.h"
 
+#include <QDebug>
+
 #include <qt_windows.h>
 
 namespace ks {
@@ -62,7 +64,14 @@ bool RawInputFilter::nativeEventFilter(const QByteArray &eventType, void *messag
         }
 
         const USHORT flags = mouse.usButtonFlags;
-        auto emitButton = [this](int button, bool down) {
+        auto emitButton = [this, &raw, flags](int button, bool down) {
+            if (inputDebugLogEnabled()) {
+                qWarning().nospace() << "[input][raw] mouse dev=0x" << Qt::hex
+                                     << reinterpret_cast<quintptr>(raw.header.hDevice)
+                                     << " buttonFlags=0x" << flags << " rawButtons=0x"
+                                     << raw.data.mouse.ulRawButtons << " -> button=" << button
+                                     << (down ? " down" : " up");
+            }
             InputEvent event;
             event.type = InputEventType::MouseButton;
             event.timestampNs = qpcNowTicks();
@@ -107,9 +116,6 @@ bool RawInputFilter::nativeEventFilter(const QByteArray &eventType, void *messag
         // 滚轮不在此处理：滚轮由投屏画布的 Qt 事件按上下文门控注入（R6）
     } else if (raw.header.dwType == RIM_TYPEKEYBOARD) {
         const RAWKEYBOARD &keyboard = raw.data.keyboard;
-        if (keyboard.VKey == 0 || keyboard.VKey == 0xFF) {
-            return false;
-        }
         const bool down = (keyboard.Flags & RI_KEY_BREAK) == 0;
         const bool extended = (keyboard.Flags & RI_KEY_E0) != 0;
 
@@ -123,7 +129,29 @@ bool RawInputFilter::nativeEventFilter(const QByteArray &eventType, void *messag
         } else if (vk == VK_LMENU || vk == VK_RMENU) {
             vk = VK_MENU;
         }
-        Q_UNUSED(extended);
+
+        // 驱动转发的侧键/多媒体键常以未映射键码（0/0xFF）送达：按扫描码推导，
+        // 与录制侧 vkFromKeyEvent 的推导一致，否则录制存下的键永远无法命中。
+        const char *scanSource = "";
+        if (vk == 0 || vk == 0xFF) {
+            vk = vkFromScanCode(keyboard.MakeCode, extended);
+            scanSource = " (scan E0)";
+            if (vk == 0) {
+                vk = vkFromScanCode(keyboard.MakeCode, false);
+                scanSource = " (scan)";
+            }
+        }
+
+        if (inputDebugLogEnabled()) {
+            qWarning().nospace() << "[input][raw] key dev=0x" << Qt::hex
+                                 << reinterpret_cast<quintptr>(raw.header.hDevice) << " vk=0x" << vk
+                                 << " make=0x" << static_cast<int>(keyboard.MakeCode) << " flags=0x"
+                                 << static_cast<int>(keyboard.Flags)
+                                 << (down ? " down" : " up") << scanSource;
+        }
+        if (vk == 0 || vk == 0xFF) {
+            return false;
+        }
 
         InputEvent event;
         event.type = InputEventType::Key;

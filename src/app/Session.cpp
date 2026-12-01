@@ -517,15 +517,24 @@ void Session::attachInputWindow(quintptr hwnd) {
             }
             // 疾跑键不参与键位映射：主线程拦截，转发注入侧摇杆疾跑状态。
             if (vk && vkMatchesSummon(vk, m_sprintKey)) {
+                if (inputDebugLogEnabled()) {
+                    qWarning() << "[input][session] sprint intercept vk=" << vk;
+                }
                 handleSprintKey(event.down);
                 return;
             }
             if (vk && vkMatchesSummon(vk, m_summonKey)) {
+                if (inputDebugLogEnabled()) {
+                    qWarning() << "[input][session] summon intercept vk=" << vk;
+                }
                 if (event.down != m_summonDown) {
                     m_summonDown = event.down;
                     emit summonKeyPressed(event.down);
                 }
                 return;
+            }
+            if (vk && inputDebugLogEnabled()) {
+                qWarning() << "[input][session] post to engine vk=" << vk << "down=" << event.down;
             }
             m_injection.postInput(event);
         });
