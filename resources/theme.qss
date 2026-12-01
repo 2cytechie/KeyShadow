@@ -147,7 +147,7 @@ QPushButton[variant="primary"] {
     background: #00D9B8;
     border: 1px solid #00D9B8;
     color: #04211D;
-    min-height: 28px;
+    min-height: 40px;
     font-weight: 600;
 }
 
@@ -218,7 +218,7 @@ QPushButton[role="option"] {
     border: 1px solid #333D4A;
     border-radius: 6px;
     color: #9BA7B4;
-    padding: 0 10px;
+    padding: 0 12px;
 }
 
 QPushButton[role="option"]:hover {
@@ -307,6 +307,20 @@ QToolButton#ScreenOffButton:checked {
     border: 1px solid #00D9B8;
 }
 
+/* 状态栏「结束连接」：紧凑的危险样式 */
+QToolButton#DisconnectButton {
+    color: #FF5C5C;
+    padding: 0 6px;
+    font-size: 12px;
+}
+QToolButton#DisconnectButton:hover {
+    background: rgba(255, 92, 92, 0.12);
+    border-radius: 4px;
+}
+QToolButton#DisconnectButton:disabled {
+    color: #4A5563;
+}
+
 /* ------------------------------- 输入 ------------------------------- */
 QLineEdit {
     background: #0E1116;
@@ -376,40 +390,6 @@ QSpinBox[variant="compact"], QDoubleSpinBox[variant="compact"] {
     min-height: 20px;
     padding: 0 4px;
     font-size: 12px;
-}
-
-QSpinBox[variant="compact"]::up-button,
-QSpinBox[variant="compact"]::down-button,
-QDoubleSpinBox[variant="compact"]::up-button,
-QDoubleSpinBox[variant="compact"]::down-button {
-    subcontrol-origin: border;
-    width: 14px;
-    border: none;
-    background: transparent;
-}
-
-QSpinBox[variant="compact"]::up-button,
-QDoubleSpinBox[variant="compact"]::up-button {
-    subcontrol-position: top right;
-}
-
-QSpinBox[variant="compact"]::down-button,
-QDoubleSpinBox[variant="compact"]::down-button {
-    subcontrol-position: bottom right;
-}
-
-QSpinBox[variant="compact"]::up-arrow,
-QDoubleSpinBox[variant="compact"]::up-arrow {
-    image: url(:/icons/spin-up.svg);
-    width: 8px;
-    height: 5px;
-}
-
-QSpinBox[variant="compact"]::down-arrow,
-QDoubleSpinBox[variant="compact"]::down-arrow {
-    image: url(:/icons/spin-down.svg);
-    width: 8px;
-    height: 5px;
 }
 
 /* ------------------------------- 滑杆 ------------------------------- */

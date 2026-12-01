@@ -307,6 +307,20 @@ QToolButton#ScreenOffButton:checked {
     border: 1px solid @color-brand-primary;
 }
 
+/* 状态栏「结束连接」：紧凑的危险样式 */
+QToolButton#DisconnectButton {
+    color: @color-state-danger;
+    padding: 0 6px;
+    font-size: @font-text-caption;
+}
+QToolButton#DisconnectButton:hover {
+    background: rgba(255, 92, 92, 0.12);
+    border-radius: @size-radius-sm;
+}
+QToolButton#DisconnectButton:disabled {
+    color: @color-text-disabled;
+}
+
 /* ------------------------------- 输入 ------------------------------- */
 QLineEdit {
     background: @color-bg-input;

@@ -238,6 +238,7 @@ void MainWindow::buildPages(QWidget *body, QHBoxLayout *layout) {
     });
     connect(m_console, &ConsolePage::toggleGameMode, this,
             [this] { setGameMode(!m_gameMode); });
+    connect(m_console, &ConsolePage::connectionEnded, this, [this] { navigateTo(0); });
     connect(settingsPage, &SettingsPage::summonKeyChanged, this, [this](int vk) {
         m_session->setSummonKey(vk);
         m_console->setSummonKey(vk);

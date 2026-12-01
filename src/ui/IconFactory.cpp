@@ -132,6 +132,11 @@ void drawGlyph(QPainter &painter, const QString &name, const QRectF &r) {
         painter.drawLine(QPointF(r.left() + w * 0.28, c.y()), QPointF(r.right() - w * 0.28, c.y()));
     } else if (name == QStringLiteral("maximize")) {
         painter.drawRect(QRectF(r.left() + w * 0.30, r.top() + h * 0.30, w * 0.40, h * 0.40));
+    } else if (name == QStringLiteral("power")) {
+        // 电源符号：顶部开口的圆环 + 伸入圆心的竖线。
+        painter.drawArc(QRectF(c.x() - w * 0.30, c.y() - h * 0.30, w * 0.60, h * 0.60),
+                        120 * 16, 300 * 16);
+        painter.drawLine(QPointF(c.x(), r.top() + h * 0.16), QPointF(c.x(), c.y() + h * 0.02));
     } else {
         painter.drawEllipse(c, w * 0.30, h * 0.30);
     }
