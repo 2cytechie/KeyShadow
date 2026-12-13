@@ -2,7 +2,7 @@
 ; 编译方式：ISCC.exe installer\KeyShadow.iss
 
 #define MyAppName "键影"
-#define MyAppVersion "26.11.16"
+#define MyAppVersion "26.12.13"
 #define MyAppExeName "KeyShadow.exe"
 #define MyDistDir "..\dist\KeyShadow-" + MyAppVersion
 
@@ -29,7 +29,7 @@ VersionInfoCompany=KeyShadow
 VersionInfoDescription={#MyAppName} 安装程序
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion={#MyAppVersion}
-VersionInfoVersion=26.11.16.0
+VersionInfoVersion=26.12.13.0
 
 [Languages]
 Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
